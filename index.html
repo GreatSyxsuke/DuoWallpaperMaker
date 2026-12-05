@@ -1,71 +1,371 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>E‑Ink Sleep Screen Maker</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f3eee4">
+<title>Duo Wallpaper Studio</title>
+<style>
+  :root{
+    --paper:#f3eee4;
+    --paper-2:#e8e1d3;
+    --ink:#1d1a16;
+    --ink-soft:#5f574c;
+    --rule:#cfc5b3;
+    --accent:#d8432b;
+    --accent-ink:#fff8f2;
+    --table:#dcd4c4;
+    --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    --body:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",sans-serif;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+  body{
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(216,67,43,.07), transparent 40%),
+      repeating-linear-gradient(0deg, transparent 0 31px, rgba(29,26,22,.035) 31px 32px);
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 84px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:22px;flex-wrap:wrap}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5vw,48px);line-height:.95;margin:0;letter-spacing:-.01em}
+  h1 em{font-style:italic;color:var(--accent)}
+  .tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);text-align:right;line-height:1.6}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+  .stage-card{background:var(--table);border:1.5px solid var(--ink);border-radius:14px;padding:12px;min-width:0;box-shadow:6px 6px 0 var(--ink)}
+  .stage-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);padding:2px 4px 10px}
+  .stage-wrap{position:relative;width:100%;height:clamp(260px,52vh,560px);overflow:hidden;border-radius:8px;background:#cfc6b4}
+  #stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+  #stage.dragging{cursor:grabbing}
+  .hint{font-size:13px;color:var(--ink-soft);margin:10px 4px 0;line-height:1.45}
+
+  aside{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .panel{background:var(--paper);border:1.5px solid var(--ink);border-radius:14px;padding:16px}
+  .panel h2{font-family:var(--display);font-size:20px;font-weight:600;margin:0 0 10px;display:flex;align-items:baseline;gap:8px}
+  .panel h2 .n{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.08em}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+  .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin:12px 0 6px}
+  .btn{appearance:none;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:600 14px var(--body);padding:10px 14px;border-radius:999px;cursor:pointer;transition:transform .12s, background .12s}
+  .btn:hover{background:var(--paper-2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .btn.primary:hover{background:#c13a24}
+  .btn.block{width:100%;text-align:center}
+  .btn[disabled]{opacity:.5;cursor:progress}
+  input[type=file]{display:none}
+  .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+  .seg button{appearance:none;border:0;background:transparent;font:600 13px var(--body);padding:8px 12px;cursor:pointer;color:var(--ink)}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  input[type=color]{width:42px;height:32px;border:1.5px solid var(--ink);border-radius:8px;padding:0;background:none}
+  .check{display:flex;gap:8px;align-items:center;font-size:14px}
+  .check input{accent-color:var(--accent);width:18px;height:18px}
+
+  .outer-prev{display:flex;gap:14px;align-items:center}
+  .phone{flex:0 0 auto;width:104px;padding:5px;background:var(--ink);border-radius:20px}
+  .phone canvas{display:block;width:100%;aspect-ratio:1398/2034;border-radius:15px;background:#000}
+  .outer-prev p{font-size:13px;line-height:1.45;color:var(--ink-soft);margin:0}
+  .spec{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7;margin-top:10px}
+  .status{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:8px;min-height:1.4em}
+
+  .notes{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--rule);padding-top:18px}
+  @media (max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
+  .notes h3{font-family:var(--display);font-size:17px;margin:0 0 6px}
+  .notes p{font-size:13.5px;line-height:1.55;color:var(--ink-soft);margin:0}
+  .notes b{color:var(--ink)}
+
+  @media print{
+    .panel .btn,.seg,input,.hint{display:none !important}
+    .stage-card{box-shadow:none}
+  }
+</style>
 </head>
 <body>
-  <div class="app-container">
-    <header class="top-bar">
-      <div class="file-section">
-        <label class="file-label">
-          <span>PDF file:</span>
-          <input id="pdf-input" type="file" accept="application/pdf" />
-        </label>
-        <span id="file-name" class="file-name"></span>
+<div class="wrap">
+  <header>
+    <h1>Duo Wallpaper <em>Studio</em></h1>
+    <div class="tag">One photo · two screens<br>Inner 2670 × 1878 · Outer 1398 × 2034</div>
+  </header>
+
+  <div class="grid">
+    <section class="stage-card">
+      <div class="stage-head"><span>Open · inner display</span><span id="zoomReadout">100%</span></div>
+      <div class="stage-wrap"><canvas id="stage"></canvas></div>
+      <p class="hint">Drag to move the photo. Pinch, scroll, or use the slider to zoom. The dashed red frame is where the outer screen sits when the phone is closed, so whatever is inside it will line up when you open and close the phone.</p>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2><span class="n">01</span>Photo</h2>
+        <label class="btn primary block" for="file">Choose a photo</label>
+        <input id="file" type="file" accept="image/*">
+        <div class="lbl">Zoom</div>
+        <input id="zoom" type="range" min="0.3" max="6" step="0.01" value="1">
+        <div class="row">
+          <button class="btn" id="reset">Reset fit</button>
+          <label class="check"><input type="checkbox" id="guides" checked> Guides</label>
+          <span style="flex:1"></span>
+          <input type="color" id="bg" value="#111111" title="Fill color for empty areas">
+        </div>
       </div>
 
-      <div class="device-section">
-        <label>
-          <span>Device:</span>
-          <select id="device-select"></select>
-        </label>
-
-        <label>
-          <span>Fit mode:</span>
-        <select id="fit-select">
-  <option value="fit">Fit whole page (no crop)</option>
-  <option value="fit-trim">Fit content (trim margins)</option>
-  <option value="fill">Fill (crop sides/top)</option>
-  <option value="stretch">Stretch to fill (distort)</option>
-</select>
-
-
-        </label>
+      <div class="panel">
+        <h2><span class="n">02</span>Closed preview</h2>
+        <div class="outer-prev">
+          <div class="phone"><canvas id="outerPrev" width="280" height="408"></canvas></div>
+          <p>What the outer screen shows. It's cut from the same photo, so the closed and open views connect.</p>
+        </div>
+        <div class="lbl">Outer screen covers</div>
+        <div class="seg" id="sideSeg">
+          <button data-v="left">Left half</button><button data-v="right" class="on">Right half</button>
+        </div>
       </div>
 
-      <div class="export-section">
-        <button id="export-button" disabled>Export selected pages</button>
+      <div class="panel">
+        <h2><span class="n">03</span>Export</h2>
+        <div class="lbl">Inner file orientation</div>
+        <div class="seg" id="orientSeg">
+          <button data-v="landscape" class="on">2670 × 1878</button><button data-v="portrait">1878 × 2670</button>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary block" id="saveBoth">Save both wallpapers</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="saveInner" style="flex:1">Inner only</button>
+          <button class="btn" id="saveOuter" style="flex:1">Outer only</button>
+        </div>
+        <div class="status" id="status">Preparing…</div>
       </div>
-    </header>
-
-    <main class="content">
-      <div id="placeholder" class="placeholder">
-        <p>Upload a PDF to begin.</p>
-      </div>
-      <div id="thumbnails" class="thumbnails-grid hidden"></div>
-    </main>
+    </aside>
   </div>
 
-<!-- pdf.js (library + worker) from CDN, 2.x UMD build -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+  <div class="notes">
+    <div><h3>On your iPhone</h3><p>Open this page in Safari and tap <b>Save both wallpapers</b>. In the share sheet, choose <b>Save Images</b>, then set each one from Photos or Settings › Wallpaper.</p></div>
+    <div><h3>How it lines up</h3><p>Both files are cut from one layout measured in real inches: the inner screen at 430 ppi and the outer at 460 ppi. That way the photo appears at the same physical size on both screens.</p></div>
+    <div><h3>Two things to check</h3><p>Which half the outer screen covers, and which orientation iOS wants for the inner file. Try the defaults first. If something looks off on the phone, flip the toggle and export again.</p></div>
+  </div>
+</div>
+
 <script>
-  if (!window.pdfjsLib) {
-    console.error("pdfjsLib not found on window – pdf.js failed to load.");
-  } else {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.worker.min.js";
+(() => {
+  // ---- Device geometry (from Apple's published iPhone Duo specs) ----
+  const INNER = { w: 2670, h: 1878, ppi: 430 };
+  const OUTER = { w: 1398, h: 2034, ppi: 460 };
+  const IW = INNER.w / INNER.ppi, IH = INNER.h / INNER.ppi;   // inches
+  const OW = OUTER.w / OUTER.ppi, OH = OUTER.h / OUTER.ppi;
+  const R_INNER = 0.30, R_OUTER = 0.26;                       // approx corner radii (in)
+
+  const state = { img: null, cx: 0, cy: 0, zoom: 1, base: 1, side: 'right',
+                  guides: true, bg: '#111111', portrait: false, sample: true };
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), sctx = stage.getContext('2d');
+  const prev = $('outerPrev'), pctx = prev.getContext('2d');
+
+  function outerRect() {
+    const cx = IW * (state.side === 'right' ? 0.75 : 0.25);
+    return { x: cx - OW / 2, y: IH / 2 - OH / 2, w: OW, h: OH };
   }
+  function unionRect() {
+    const o = outerRect();
+    const x = Math.min(0, o.x), y = Math.min(0, o.y);
+    return { x, y, w: Math.max(IW, o.x + o.w) - x, h: Math.max(IH, o.y + o.h) - y };
+  }
+
+  // Draw the photo into ctx where (ox,oy) is the world origin (inches) and k is px per inch
+  function drawPhoto(ctx, ox, oy, k) {
+    const img = state.img, s = state.base * state.zoom;
+    const iw = img.width * s, ih = img.height * s;
+    ctx.drawImage(img, (state.cx - iw / 2 - ox) * k, (state.cy - ih / 2 - oy) * k, iw * k, ih * k);
+  }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function fitPhoto() {
+    const u = unionRect();
+    state.base = Math.max(u.w / state.img.width, u.h / state.img.height);
+    state.cx = u.x + u.w / 2; state.cy = u.y + u.h / 2;
+    setZoom(1);
+  }
+
+  // ---- Sample image so the studio isn't empty ----
+  function makeSample() {
+    const c = document.createElement('canvas'); c.width = 3200; c.height = 2300;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 2300);
+    sky.addColorStop(0, '#2b3a67'); sky.addColorStop(.45, '#e0795b'); sky.addColorStop(.7, '#f6c27a'); sky.addColorStop(1, '#f6c27a');
+    g.fillStyle = sky; g.fillRect(0, 0, 3200, 2300);
+    g.fillStyle = '#fff1d6'; g.beginPath(); g.arc(2350, 1250, 260, 0, Math.PI * 2); g.fill();
+    const layers = [['#a4485a', 1350, 220], ['#6d2f4f', 1550, 160], ['#3a1d3d', 1780, 120]];
+    layers.forEach(([col, base, amp], i) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, 2300);
+      for (let x = 0; x <= 3200; x += 40) g.lineTo(x, base + Math.sin(x / (300 + i * 90) + i) * amp + Math.sin(x / 97) * 18);
+      g.lineTo(3200, 2300); g.closePath(); g.fill();
+    });
+    return c;
+  }
+
+  // ---- Stage rendering ----
+  let view = { k: 1, ox: 0, oy: 0 };
+  function sizeCanvas(c) {
+    const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return d;
+  }
+  function renderStage() {
+    if (!state.img) return;
+    const d = sizeCanvas(stage), W = stage.width, H = stage.height;
+    const u = unionRect(), m = 0.55;
+    const vw = u.w + m * 2, vh = u.h + m * 2;
+    const k = Math.min(W / vw, H / vh);
+    view = { k, ox: u.x - m - (W / k - vw) / 2, oy: u.y - m - (H / k - vh) / 2 };
+    const X = x => (x - view.ox) * k, Y = y => (y - view.oy) * k;
+
+    sctx.clearRect(0, 0, W, H);
+    sctx.globalAlpha = .28; drawPhoto(sctx, view.ox, view.oy, k); sctx.globalAlpha = 1;
+
+    // phone body
+    sctx.fillStyle = '#1d1a16'; rr(sctx, X(-0.09), Y(-0.09), (IW + .18) * k, (IH + .18) * k, (R_INNER + .09) * k); sctx.fill();
+    sctx.save(); rr(sctx, X(0), Y(0), IW * k, IH * k, R_INNER * k); sctx.clip();
+    sctx.fillStyle = state.bg; sctx.fillRect(X(0), Y(0), IW * k, IH * k);
+    drawPhoto(sctx, view.ox, view.oy, k); sctx.restore();
+
+    if (state.guides) {
+      sctx.save();
+      sctx.setLineDash([6 * d, 6 * d]); sctx.lineWidth = 1.2 * d;
+      sctx.strokeStyle = 'rgba(255,255,255,.55)';
+      sctx.beginPath(); sctx.moveTo(X(IW / 2), Y(0)); sctx.lineTo(X(IW / 2), Y(IH)); sctx.stroke();
+      const o = outerRect();
+      sctx.strokeStyle = '#d8432b'; sctx.lineWidth = 2.2 * d; sctx.setLineDash([9 * d, 6 * d]);
+      rr(sctx, X(o.x), Y(o.y), o.w * k, o.h * k, R_OUTER * k); sctx.stroke();
+      sctx.setLineDash([]);
+      // approx. Dynamic Island on outer screen
+      const dw = .50, dh = .15;
+      sctx.fillStyle = 'rgba(0,0,0,.85)';
+      rr(sctx, X(o.x + o.w / 2 - dw / 2), Y(o.y + .05), dw * k, dh * k, dh / 2 * k); sctx.fill();
+      sctx.font = `600 ${11 * d}px ${getComputedStyle(document.body).fontFamily}`;
+      sctx.fillStyle = '#d8432b'; sctx.textAlign = 'center';
+      sctx.fillText('OUTER SCREEN', X(o.x + o.w / 2), Y(o.y + o.h) + 16 * d);
+      sctx.fillStyle = 'rgba(29,26,22,.6)';
+      sctx.fillText('FOLD', X(IW / 2), Y(0) - 14 * d);
+      sctx.restore();
+    }
+    renderPreview();
+    $('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
+  }
+  function renderPreview() {
+    const o = outerRect(), k = prev.width / o.w;
+    pctx.fillStyle = state.bg; pctx.fillRect(0, 0, prev.width, prev.height);
+    drawPhoto(pctx, o.x, o.y, k);
+    if (state.guides) {
+      pctx.fillStyle = 'rgba(0,0,0,.9)';
+      const dw = .50 * k, dh = .15 * k;
+      rr(pctx, prev.width / 2 - dw / 2, .05 * k, dw, dh, dh / 2); pctx.fill();
+    }
+  }
+
+  // ---- Export (pre-rendered so Safari's share sheet opens instantly on tap) ----
+  let blobs = { inner: null, outer: null }, exportTimer = null, exportGen = 0;
+  function renderInnerCanvas() {
+    const c = document.createElement('canvas');
+    if (state.portrait) { c.width = INNER.h; c.height = INNER.w; } else { c.width = INNER.w; c.height = INNER.h; }
+    const g = c.getContext('2d');
+    g.fillStyle = state.bg; g.fillRect(0, 0, c.width, c.height);
+    if (state.portrait) { g.translate(c.width, 0); g.rotate(Math.PI / 2); }
+    g.imageSmoothingQuality = 'high';
+    drawPhoto(g, 0, 0, INNER.ppi);
+    return c;
+  }
+  function renderOuterCanvas() {
+    const c = document.createElement('canvas'); c.width = OUTER.w; c.height = OUTER.h;
+    const g = c.getContext('2d'), o = outerRect();
+    g.fillStyle = state.bg; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high';
+    drawPhoto(g, o.x, o.y, OUTER.ppi);
+    return c;
+  }
+  const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
+  function scheduleExport() {
+    blobs = { inner: null, outer: null };
+    setButtons(false); $('status').textContent = 'Preparing full-size files…';
+    clearTimeout(exportTimer);
+    const gen = ++exportGen;
+    exportTimer = setTimeout(async () => {
+      const inner = await toBlob(renderInnerCanvas());
+      const outer = await toBlob(renderOuterCanvas());
+      if (gen !== exportGen) return;
+      blobs = { inner, outer };
+      setButtons(true);
+      const mb = b => (b.size / 1048576).toFixed(1) + ' MB';
+      $('status').textContent = `Ready · inner ${mb(inner)} · outer ${mb(outer)}`;
+    }, 450);
+  }
+  function setButtons(on) { ['saveBoth', 'saveInner', 'saveOuter'].forEach(id => $(id).disabled = !on); }
+  async function deliver(list) {
+    const files = list.map(([b, n]) => new File([b], n, { type: 'image/png' }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    files.forEach((f, i) => setTimeout(() => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, i * 400));
+  }
+  $('saveBoth').onclick = () => deliver([[blobs.inner, 'duo-inner.png'], [blobs.outer, 'duo-outer.png']]);
+  $('saveInner').onclick = () => deliver([[blobs.inner, 'duo-inner.png']]);
+  $('saveOuter').onclick = () => deliver([[blobs.outer, 'duo-outer.png']]);
+
+  function changed() { renderStage(); scheduleExport(); }
+
+  // ---- Controls ----
+  function setZoom(z) { state.zoom = Math.min(6, Math.max(.3, z)); $('zoom').value = state.zoom; }
+  $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
+  $('reset').onclick = () => { fitPhoto(); changed(); };
+  $('guides').onchange = e => { state.guides = e.target.checked; renderStage(); };
+  $('bg').oninput = e => { state.bg = e.target.value; changed(); };
+  function seg(id, fn) {
+    $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+      $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v);
+    });
+  }
+  seg('sideSeg', v => { state.side = v; changed(); });
+  seg('orientSeg', v => { state.portrait = v === 'portrait'; scheduleExport(); });
+
+  $('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { state.img = img; state.sample = false; fitPhoto(); changed(); };
+    img.onerror = () => { $('status').textContent = "Couldn't read that image. Try a JPEG or PNG."; };
+    img.src = url;
+  };
+
+  // ---- Drag / pinch / wheel on the stage ----
+  const pts = new Map(); let last = null;
+  const mid = () => { const a = [...pts.values()]; return a.length === 1 ? { x: a[0].x, y: a[0].y, d: 0 } :
+    { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = mid(); stage.classList.add('dragging'); });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const m = mid(), d = window.devicePixelRatio || 1;
+    state.cx += (m.x - last.x) * d / view.k; state.cy += (m.y - last.y) * d / view.k;
+    if (pts.size >= 2 && last.d > 0) setZoom(state.zoom * m.d / last.d);
+    last = m; renderStage();
+  });
+  const up = e => { if (!pts.delete(e.pointerId)) return; last = pts.size ? mid() : null; if (!pts.size) { stage.classList.remove('dragging'); scheduleExport(); } };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', e => { e.preventDefault(); setZoom(state.zoom * Math.exp(-e.deltaY * .0015)); changed(); }, { passive: false });
+
+  new ResizeObserver(renderStage).observe(stage);
+
+  state.img = makeSample(); fitPhoto(); changed();
+})();
 </script>
-
-
-
-  <!-- JSZip from CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-  <!-- Your app logic -->
-  <script src="app.js"></script>
 </body>
 </html>
