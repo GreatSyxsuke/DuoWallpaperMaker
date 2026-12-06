@@ -15,6 +15,7 @@
     --rule:#cfc5b3;
     --accent:#d8432b;
     --accent-ink:#fff8f2;
+    --blue:#2f5d8a;
     --table:#dcd4c4;
     --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
     --body:"Avenir Next","Avenir","Segoe UI","Helvetica Neue",sans-serif;
@@ -38,7 +39,7 @@
 
   .stage-card{background:var(--table);border:1.5px solid var(--ink);border-radius:14px;padding:12px;min-width:0;box-shadow:6px 6px 0 var(--ink)}
   .stage-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);padding:2px 4px 10px}
-  .stage-wrap{position:relative;width:100%;height:clamp(260px,52vh,560px);overflow:hidden;border-radius:8px;background:#cfc6b4}
+  .stage-wrap{position:relative;width:100%;height:clamp(220px,46vh,520px);overflow:hidden;border-radius:8px;background:#cfc6b4}
   #stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
   #stage.dragging{cursor:grabbing}
   .hint{font-size:13px;color:var(--ink-soft);margin:10px 4px 0;line-height:1.45}
@@ -49,34 +50,34 @@
   .panel h2 .n{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.08em}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
   .lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);margin:12px 0 6px}
-  .btn{appearance:none;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:600 14px var(--body);padding:10px 14px;border-radius:999px;cursor:pointer;transition:transform .12s, background .12s}
+  .btn{appearance:none;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:600 14px var(--body);padding:10px 14px;border-radius:999px;cursor:pointer;transition:transform .12s, background .12s;display:inline-block}
   .btn:hover{background:var(--paper-2)}
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
   .btn.primary:hover{background:#c13a24}
   .btn.block{width:100%;text-align:center}
+  .btn.small{font-size:13px;padding:8px 12px}
   .btn[disabled]{opacity:.5;cursor:progress}
   input[type=file]{display:none}
-  .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
-  .seg button{appearance:none;border:0;background:transparent;font:600 13px var(--body);padding:8px 12px;cursor:pointer;color:var(--ink)}
+  .seg{display:flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+  .seg button{flex:1;appearance:none;border:0;background:transparent;font:600 13px var(--body);padding:9px 12px;cursor:pointer;color:var(--ink)}
   .seg button.on{background:var(--ink);color:var(--paper)}
+  .seg button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
   input[type=range]{width:100%;accent-color:var(--accent)}
   input[type=color]{width:42px;height:32px;border:1.5px solid var(--ink);border-radius:8px;padding:0;background:none}
   .check{display:flex;gap:8px;align-items:center;font-size:14px}
   .check input{accent-color:var(--accent);width:18px;height:18px}
 
-  .outer-prev{display:flex;gap:14px;align-items:center}
-  .phone{flex:0 0 auto;width:104px;padding:5px;background:var(--ink);border-radius:20px}
-  .phone canvas{display:block;width:100%;aspect-ratio:1398/2034;border-radius:15px;background:#000}
-  .outer-prev p{font-size:13px;line-height:1.45;color:var(--ink-soft);margin:0}
-  .spec{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7;margin-top:10px}
+  .spec{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7;margin-top:4px}
   .status{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:8px;min-height:1.4em}
 
-  .notes{margin-top:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--rule);padding-top:18px}
-  @media (max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
-  .notes h3{font-family:var(--display);font-size:17px;margin:0 0 6px}
-  .notes p{font-size:13.5px;line-height:1.55;color:var(--ink-soft);margin:0}
-  .notes b{color:var(--ink)}
+  .steps{margin-top:26px;border-top:1px solid var(--rule);padding-top:18px}
+  .steps h3{font-family:var(--display);font-size:22px;margin:0 0 12px}
+  .steps ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+  @media (max-width:860px){.steps ol{grid-template-columns:minmax(0,1fr)}}
+  .steps li{counter-increment:s;font-size:13.5px;line-height:1.55;color:var(--ink-soft);border-left:2px solid var(--ink);padding-left:12px}
+  .steps li::before{content:counter(s,decimal-leading-zero);display:block;font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.08em;margin-bottom:4px}
+  .steps b{color:var(--ink)}
 
   @media print{
     .panel .btn,.seg,input,.hint{display:none !important}
@@ -88,25 +89,34 @@
 <div class="wrap">
   <header>
     <h1>Duo Wallpaper <em>Studio</em></h1>
-    <div class="tag">One photo · two screens<br>Inner 2670 × 1878 · Outer 1398 × 2034</div>
+    <div class="tag">Two scenes · one wallpaper<br>Outer scene + inner scene · 3961 × 1878</div>
   </header>
 
   <div class="grid">
     <section class="stage-card">
-      <div class="stage-head"><span>Open · inner display</span><span id="zoomReadout">100%</span></div>
+      <div class="stage-head"><span id="activeLabel">Editing · inner scene</span><span id="zoomReadout">100%</span></div>
       <div class="stage-wrap"><canvas id="stage"></canvas></div>
-      <p class="hint">Drag to move the photo. Pinch, scroll, or use the slider to zoom. The dashed red frame is where the outer screen sits when the phone is closed, so whatever is inside it will line up when you open and close the phone.</p>
+      <p class="hint">The left panel is what the outer screen shows when the phone is closed. The right panel is the inner screen when it's open. Tap a panel to select it, then drag to move its photo and pinch, scroll, or use the slider to zoom.</p>
     </section>
 
     <aside>
       <div class="panel">
-        <h2><span class="n">01</span>Photo</h2>
-        <label class="btn primary block" for="file">Choose a photo</label>
-        <input id="file" type="file" accept="image/*">
+        <h2><span class="n">01</span>Scenes</h2>
+        <div class="seg" id="sceneSeg">
+          <button data-v="outer"><span class="dot" style="background:var(--blue)"></span>Outer</button>
+          <button data-v="inner" class="on"><span class="dot" style="background:var(--accent)"></span>Inner</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label class="btn primary block" for="file" id="chooseLabel">Choose inner photo</label>
+          <input id="file" type="file" accept="image/*">
+        </div>
+        <div class="row">
+          <button class="btn small" id="copyOther" style="flex:1">Use other scene's photo</button>
+        </div>
         <div class="lbl">Zoom</div>
         <input id="zoom" type="range" min="0.3" max="6" step="0.01" value="1">
         <div class="row">
-          <button class="btn" id="reset">Reset fit</button>
+          <button class="btn small" id="reset">Reset fit</button>
           <label class="check"><input type="checkbox" id="guides" checked> Guides</label>
           <span style="flex:1"></span>
           <input type="color" id="bg" value="#111111" title="Fill color for empty areas">
@@ -114,246 +124,228 @@
       </div>
 
       <div class="panel">
-        <h2><span class="n">02</span>Closed preview</h2>
-        <div class="outer-prev">
-          <div class="phone"><canvas id="outerPrev" width="280" height="408"></canvas></div>
-          <p>What the outer screen shows when closed: the left half of the open view, cut from the same photo so the two connect.</p>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2><span class="n">03</span>Export</h2>
-        <div class="spec">Inner · 2670 × 1878 PNG<br>Outer · 1398 × 2034 PNG</div>
-        <div class="row" style="margin-top:14px">
-          <button class="btn primary block" id="saveBoth">Save both wallpapers</button>
-        </div>
-        <div class="row">
-          <button class="btn" id="saveInner" style="flex:1">Inner only</button>
-          <button class="btn" id="saveOuter" style="flex:1">Outer only</button>
+        <h2><span class="n">02</span>Export</h2>
+        <div class="spec">One PNG · 3961 × 1878<br>Outer panel 1291 wide · inner panel 2670 wide</div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary block" id="save">Save wallpaper</button>
         </div>
         <div class="status" id="status">Preparing…</div>
       </div>
     </aside>
   </div>
 
-  <div class="notes">
-    <div><h3>On your iPhone</h3><p>Open this page in Safari and tap <b>Save both wallpapers</b>. In the share sheet, choose <b>Save Images</b>, then set each one from Photos or Settings › Wallpaper.</p></div>
-    <div><h3>How it lines up</h3><p>Both files are cut from one layout measured in real inches: the inner screen at 430 ppi and the outer at 460 ppi. That way the photo appears at the same physical size on both screens.</p></div>
-    <div><h3>Tuned on a real Duo</h3><p>When closed, the outer screen shows the <b>left half</b> of the open image. The inner file is exported at <b>2670 × 1878</b> so iOS applies it the right way up.</p></div>
+  <div class="steps">
+    <h3>Setting it on your iPhone Duo</h3>
+    <ol>
+      <li>Tap <b>Save wallpaper</b>, then <b>Save Image</b>. Add it as a new wallpaper from Photos or Settings › Wallpaper.</li>
+      <li>With the phone <b>open</b>, drag the image so the <b>right panel</b> fills the inner screen.</li>
+      <li><b>Fold</b> the phone, touch and hold the Lock Screen, and edit the same wallpaper. Turn off <b>wallpaper extension</b> if you see it, then drag to the <b>left panel</b>.</li>
+      <li>The panels are sized to each screen's shape at the same zoom, so each one should fill its screen once you've dragged it into place.</li>
+    </ol>
   </div>
 </div>
 
 <script>
 (() => {
-  // ---- Device geometry (from Apple's published iPhone Duo specs) ----
-  const INNER = { w: 2670, h: 1878, ppi: 430 };
-  const OUTER = { w: 1398, h: 2034, ppi: 460 };
-  const IW = INNER.w / INNER.ppi, IH = INNER.h / INNER.ppi;   // inches
-  const OW = OUTER.w / OUTER.ppi, OH = OUTER.h / OUTER.ppi;
-  const R_INNER = 0.30, R_OUTER = 0.26;                       // approx corner radii (in)
+  // One landscape strip: outer panel (outer-screen shape, full height) + inner panel (2670 × 1878)
+  const H = 1878, IW = 2670, OW = Math.round(H * 1398 / 2034);   // 1291
+  const SW = OW + IW;                                             // 3961
+  const PANELS = { outer: { x: 0, y: 0, w: OW, h: H }, inner: { x: OW, y: 0, w: IW, h: H } };
+  const COLORS = { outer: '#2f5d8a', inner: '#d8432b' };
 
-  const state = { img: null, cx: 0, cy: 0, zoom: 1, base: 1, side: 'left',
-                  guides: true, bg: '#111111', sample: true };
+  const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 },
+                   inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 } };
+  const state = { active: 'inner', guides: true, bg: '#111111' };
 
   const $ = id => document.getElementById(id);
   const stage = $('stage'), sctx = stage.getContext('2d');
-  const prev = $('outerPrev'), pctx = prev.getContext('2d');
 
-  function outerRect() {
-    const cx = IW * (state.side === 'right' ? 0.75 : 0.25);
-    return { x: cx - OW / 2, y: IH / 2 - OH / 2, w: OW, h: OH };
+  function fit(name) {
+    const s = scenes[name], p = PANELS[name];
+    s.base = Math.max(p.w / s.img.width, p.h / s.img.height);
+    s.cx = p.x + p.w / 2; s.cy = p.y + p.h / 2; s.zoom = 1;
   }
-  function unionRect() {
-    const o = outerRect();
-    const x = Math.min(0, o.x), y = Math.min(0, o.y);
-    return { x, y, w: Math.max(IW, o.x + o.w) - x, h: Math.max(IH, o.y + o.h) - y };
-  }
-
-  // Draw the photo into ctx where (ox,oy) is the world origin (inches) and k is px per inch
-  function drawPhoto(ctx, ox, oy, k) {
-    const img = state.img, s = state.base * state.zoom;
-    const iw = img.width * s, ih = img.height * s;
-    ctx.drawImage(img, (state.cx - iw / 2 - ox) * k, (state.cy - ih / 2 - oy) * k, iw * k, ih * k);
-  }
-  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-
-  function fitPhoto() {
-    const u = unionRect();
-    state.base = Math.max(u.w / state.img.width, u.h / state.img.height);
-    state.cx = u.x + u.w / 2; state.cy = u.y + u.h / 2;
-    setZoom(1);
+  function drawScene(ctx, name, ox, oy, k) {
+    const s = scenes[name], p = PANELS[name];
+    ctx.save();
+    ctx.beginPath(); ctx.rect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k); ctx.clip();
+    ctx.fillStyle = state.bg; ctx.fillRect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k);
+    if (s.img) {
+      const z = s.base * s.zoom, w = s.img.width * z, h = s.img.height * z;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(s.img, (s.cx - w / 2 - ox) * k, (s.cy - h / 2 - oy) * k, w * k, h * k);
+    }
+    ctx.restore();
   }
 
-  // ---- Sample image so the studio isn't empty ----
-  function makeSample() {
+  // ---- Sample scenes ----
+  function sunset() {
     const c = document.createElement('canvas'); c.width = 3200; c.height = 2300;
     const g = c.getContext('2d');
     const sky = g.createLinearGradient(0, 0, 0, 2300);
     sky.addColorStop(0, '#2b3a67'); sky.addColorStop(.45, '#e0795b'); sky.addColorStop(.7, '#f6c27a'); sky.addColorStop(1, '#f6c27a');
     g.fillStyle = sky; g.fillRect(0, 0, 3200, 2300);
     g.fillStyle = '#fff1d6'; g.beginPath(); g.arc(2350, 1250, 260, 0, Math.PI * 2); g.fill();
-    const layers = [['#a4485a', 1350, 220], ['#6d2f4f', 1550, 160], ['#3a1d3d', 1780, 120]];
-    layers.forEach(([col, base, amp], i) => {
+    [['#a4485a', 1350, 220], ['#6d2f4f', 1550, 160], ['#3a1d3d', 1780, 120]].forEach(([col, base, amp], i) => {
       g.fillStyle = col; g.beginPath(); g.moveTo(0, 2300);
       for (let x = 0; x <= 3200; x += 40) g.lineTo(x, base + Math.sin(x / (300 + i * 90) + i) * amp + Math.sin(x / 97) * 18);
       g.lineTo(3200, 2300); g.closePath(); g.fill();
     });
     return c;
   }
-
-  // ---- Stage rendering ----
-  let view = { k: 1, ox: 0, oy: 0 };
-  function sizeCanvas(c) {
-    const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
-    const w = Math.round(r.width * d), h = Math.round(r.height * d);
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    return d;
+  function moon() {
+    const c = document.createElement('canvas'); c.width = 1500; c.height = 2200;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 2200);
+    sky.addColorStop(0, '#0e1630'); sky.addColorStop(.7, '#2f4a78'); sky.addColorStop(1, '#3d5c8c');
+    g.fillStyle = sky; g.fillRect(0, 0, 1500, 2200);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 260; i++) { g.globalAlpha = .3 + rnd() * .7; g.beginPath(); g.arc(rnd() * 1500, rnd() * 1400, rnd() * 3 + .6, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = '#f4ecd6'; g.beginPath(); g.arc(760, 820, 190, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0e1630'; g.beginPath(); g.arc(840, 770, 170, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b2440'; g.beginPath(); g.moveTo(0, 2200);
+    for (let x = 0; x <= 1500; x += 30) g.lineTo(x, 1720 + Math.sin(x / 210) * 120 + Math.sin(x / 61) * 14);
+    g.lineTo(1500, 2200); g.closePath(); g.fill();
+    return c;
   }
+
+  // ---- Stage ----
+  let view = { k: 1, ox: 0, oy: 0 };
   function renderStage() {
-    if (!state.img) return;
-    const d = sizeCanvas(stage), W = stage.width, H = stage.height;
-    const u = unionRect(), m = 0.55;
-    const vw = u.w + m * 2, vh = u.h + m * 2;
-    const k = Math.min(W / vw, H / vh);
-    view = { k, ox: u.x - m - (W / k - vw) / 2, oy: u.y - m - (H / k - vh) / 2 };
+    const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const W = Math.round(r.width * d), Hh = Math.round(r.height * d);
+    if (stage.width !== W || stage.height !== Hh) { stage.width = W; stage.height = Hh; }
+    const m = 150, vw = SW + m * 2, vh = H + m * 2.6;
+    const k = Math.min(W / vw, Hh / vh);
+    view = { k, ox: -m - (W / k - vw) / 2, oy: -m * 1.6 - (Hh / k - vh) / 2 };
     const X = x => (x - view.ox) * k, Y = y => (y - view.oy) * k;
+    sctx.clearRect(0, 0, W, Hh);
 
-    sctx.clearRect(0, 0, W, H);
-    sctx.globalAlpha = .28; drawPhoto(sctx, view.ox, view.oy, k); sctx.globalAlpha = 1;
+    // faint overflow of the active photo
+    const a = scenes[state.active];
+    if (a.img) {
+      const z = a.base * a.zoom, w = a.img.width * z, h = a.img.height * z;
+      sctx.globalAlpha = .22; sctx.drawImage(a.img, X(a.cx - w / 2), Y(a.cy - h / 2), w * k, h * k); sctx.globalAlpha = 1;
+    }
+    drawScene(sctx, 'outer', view.ox, view.oy, k);
+    drawScene(sctx, 'inner', view.ox, view.oy, k);
 
-    // phone body
-    sctx.fillStyle = '#1d1a16'; rr(sctx, X(-0.09), Y(-0.09), (IW + .18) * k, (IH + .18) * k, (R_INNER + .09) * k); sctx.fill();
-    sctx.save(); rr(sctx, X(0), Y(0), IW * k, IH * k, R_INNER * k); sctx.clip();
-    sctx.fillStyle = state.bg; sctx.fillRect(X(0), Y(0), IW * k, IH * k);
-    drawPhoto(sctx, view.ox, view.oy, k); sctx.restore();
-
-    if (state.guides) {
+    const font = getComputedStyle(document.body).fontFamily;
+    for (const name of ['outer', 'inner']) {
+      const p = PANELS[name], on = name === state.active;
       sctx.save();
-      sctx.setLineDash([6 * d, 6 * d]); sctx.lineWidth = 1.2 * d;
-      sctx.strokeStyle = 'rgba(255,255,255,.55)';
-      sctx.beginPath(); sctx.moveTo(X(IW / 2), Y(0)); sctx.lineTo(X(IW / 2), Y(IH)); sctx.stroke();
-      const o = outerRect();
-      sctx.strokeStyle = '#d8432b'; sctx.lineWidth = 2.2 * d; sctx.setLineDash([9 * d, 6 * d]);
-      rr(sctx, X(o.x), Y(o.y), o.w * k, o.h * k, R_OUTER * k); sctx.stroke();
+      sctx.lineWidth = (on ? 3 : 1.5) * d;
+      sctx.strokeStyle = on ? COLORS[name] : 'rgba(29,26,22,.55)';
+      if (!on) sctx.setLineDash([7 * d, 5 * d]);
+      sctx.strokeRect(X(p.x) + sctx.lineWidth / 2, Y(p.y) + sctx.lineWidth / 2, p.w * k - sctx.lineWidth, p.h * k - sctx.lineWidth);
       sctx.setLineDash([]);
-      // approx. Dynamic Island on outer screen
-      const dw = .50, dh = .15;
-      sctx.fillStyle = 'rgba(0,0,0,.85)';
-      rr(sctx, X(o.x + o.w / 2 - dw / 2), Y(o.y + .05), dw * k, dh * k, dh / 2 * k); sctx.fill();
-      sctx.font = `600 ${11 * d}px ${getComputedStyle(document.body).fontFamily}`;
-      sctx.fillStyle = '#d8432b'; sctx.textAlign = 'center';
-      sctx.fillText('OUTER SCREEN', X(o.x + o.w / 2), Y(o.y + o.h) + 16 * d);
-      sctx.fillStyle = 'rgba(29,26,22,.6)';
-      sctx.fillText('FOLD', X(IW / 2), Y(0) - 14 * d);
+      sctx.font = `700 ${11 * d}px ${font}`; sctx.textAlign = 'left';
+      sctx.fillStyle = on ? COLORS[name] : 'rgba(29,26,22,.6)';
+      sctx.fillText(name === 'outer' ? 'OUTER · CLOSED' : 'INNER · OPEN', X(p.x), Y(p.y) - 9 * d);
       sctx.restore();
     }
-    renderPreview();
-    $('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
-  }
-  function renderPreview() {
-    const o = outerRect(), k = prev.width / o.w;
-    pctx.fillStyle = state.bg; pctx.fillRect(0, 0, prev.width, prev.height);
-    drawPhoto(pctx, o.x, o.y, k);
     if (state.guides) {
-      pctx.fillStyle = 'rgba(0,0,0,.9)';
-      const dw = .50 * k, dh = .15 * k;
-      rr(pctx, prev.width / 2 - dw / 2, .05 * k, dw, dh, dh / 2); pctx.fill();
+      sctx.save();
+      // fold line on inner panel
+      sctx.setLineDash([6 * d, 6 * d]); sctx.lineWidth = 1.2 * d; sctx.strokeStyle = 'rgba(255,255,255,.5)';
+      const fx = X(OW + IW / 2); sctx.beginPath(); sctx.moveTo(fx, Y(0)); sctx.lineTo(fx, Y(H)); sctx.stroke();
+      sctx.setLineDash([]);
+      // approx Dynamic Island on outer panel
+      const dw = 0.50 * 460 * (H / 2034), dh = 0.15 * 460 * (H / 2034);
+      sctx.fillStyle = 'rgba(0,0,0,.85)';
+      sctx.beginPath(); sctx.roundRect(X(OW / 2 - dw / 2), Y(0.05 * 460 * H / 2034), dw * k, dh * k, dh / 2 * k); sctx.fill();
+      sctx.restore();
     }
+    $('zoomReadout').textContent = Math.round(a.zoom * 100) + '%';
   }
 
-  // ---- Export (pre-rendered so Safari's share sheet opens instantly on tap) ----
-  let blobs = { inner: null, outer: null }, exportTimer = null, exportGen = 0;
-  function renderInnerCanvas() {
-    const c = document.createElement('canvas'); c.width = INNER.w; c.height = INNER.h;
-    const g = c.getContext('2d');
-    g.fillStyle = state.bg; g.fillRect(0, 0, c.width, c.height);
-    g.imageSmoothingQuality = 'high';
-    drawPhoto(g, 0, 0, INNER.ppi);
-    return c;
-  }
-  function renderOuterCanvas() {
-    const c = document.createElement('canvas'); c.width = OUTER.w; c.height = OUTER.h;
-    const g = c.getContext('2d'), o = outerRect();
-    g.fillStyle = state.bg; g.fillRect(0, 0, c.width, c.height);
-    g.imageSmoothingQuality = 'high';
-    drawPhoto(g, o.x, o.y, OUTER.ppi);
-    return c;
-  }
-  const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
-  function scheduleExport() {
-    blobs = { inner: null, outer: null };
-    setButtons(false); $('status').textContent = 'Preparing full-size files…';
-    clearTimeout(exportTimer);
-    const gen = ++exportGen;
-    exportTimer = setTimeout(async () => {
-      const inner = await toBlob(renderInnerCanvas());
-      const outer = await toBlob(renderOuterCanvas());
-      if (gen !== exportGen) return;
-      blobs = { inner, outer };
-      setButtons(true);
-      const mb = b => (b.size / 1048576).toFixed(1) + ' MB';
-      $('status').textContent = `Ready · inner ${mb(inner)} · outer ${mb(outer)}`;
+  // ---- Export (pre-rendered so the share sheet opens right away on tap) ----
+  let blob = null, timer = null, gen = 0;
+  function schedule() {
+    blob = null; $('save').disabled = true; $('status').textContent = 'Preparing full-size file…';
+    clearTimeout(timer); const g = ++gen;
+    timer = setTimeout(() => {
+      const c = document.createElement('canvas'); c.width = SW; c.height = H;
+      const x = c.getContext('2d');
+      drawScene(x, 'outer', 0, 0, 1); drawScene(x, 'inner', 0, 0, 1);
+      c.toBlob(b => {
+        if (g !== gen) return;
+        blob = b; $('save').disabled = false;
+        $('status').textContent = `Ready · ${(b.size / 1048576).toFixed(1)} MB`;
+      }, 'image/png');
     }, 450);
   }
-  function setButtons(on) { ['saveBoth', 'saveInner', 'saveOuter'].forEach(id => $(id).disabled = !on); }
-  async function deliver(list) {
-    const files = list.map(([b, n]) => new File([b], n, { type: 'image/png' }));
-    if (navigator.canShare && navigator.canShare({ files })) {
-      try { await navigator.share({ files }); return; }
-      catch (e) { if (e.name === 'AbortError') return; }
+  $('save').onclick = async () => {
+    const f = new File([blob], 'duo-wallpaper.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    files.forEach((f, i) => setTimeout(() => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }, i * 400));
-  }
-  $('saveBoth').onclick = () => deliver([[blobs.inner, 'duo-inner.png'], [blobs.outer, 'duo-outer.png']]);
-  $('saveInner').onclick = () => deliver([[blobs.inner, 'duo-inner.png']]);
-  $('saveOuter').onclick = () => deliver([[blobs.outer, 'duo-outer.png']]);
-
-  function changed() { renderStage(); scheduleExport(); }
-
-  // ---- Controls ----
-  function setZoom(z) { state.zoom = Math.min(6, Math.max(.3, z)); $('zoom').value = state.zoom; }
-  $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
-  $('reset').onclick = () => { fitPhoto(); changed(); };
-  $('guides').onchange = e => { state.guides = e.target.checked; renderStage(); };
-  $('bg').oninput = e => { state.bg = e.target.value; changed(); };
-  function seg(id, fn) {
-    $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
-      $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v);
-    });
-  }
-
-  $('file').onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => { state.img = img; state.sample = false; fitPhoto(); changed(); };
-    img.onerror = () => { $('status').textContent = "Couldn't read that image. Try a JPEG or PNG."; };
-    img.src = url;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 
-  // ---- Drag / pinch / wheel on the stage ----
+  function changed() { renderStage(); schedule(); }
+
+  // ---- Controls ----
+  function setActive(name) {
+    state.active = name;
+    $('sceneSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
+    $('chooseLabel').textContent = `Choose ${name} photo`;
+    $('copyOther').textContent = `Use ${name === 'outer' ? 'inner' : 'outer'} scene's photo`;
+    $('activeLabel').textContent = `Editing · ${name} scene`;
+    $('zoom').value = scenes[name].zoom;
+    renderStage();
+  }
+  $('sceneSeg').querySelectorAll('button').forEach(b => b.onclick = () => setActive(b.dataset.v));
+  function setZoom(z) { const s = scenes[state.active]; s.zoom = Math.min(6, Math.max(.3, z)); $('zoom').value = s.zoom; }
+  $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
+  $('reset').onclick = () => { fit(state.active); $('zoom').value = 1; changed(); };
+  $('guides').onchange = e => { state.guides = e.target.checked; renderStage(); };
+  $('bg').oninput = e => { state.bg = e.target.value; changed(); };
+  $('copyOther').onclick = () => {
+    const other = state.active === 'outer' ? 'inner' : 'outer';
+    scenes[state.active].img = scenes[other].img; fit(state.active); $('zoom').value = 1; changed();
+  };
+  $('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image(), name = state.active;
+    img.onload = () => { scenes[name].img = img; fit(name); $('zoom').value = 1; changed(); };
+    img.onerror = () => { $('status').textContent = "Couldn't read that image. Try a JPEG or PNG."; };
+    img.src = URL.createObjectURL(f); e.target.value = '';
+  };
+
+  // ---- Drag / pinch / wheel ----
+  const toWorld = (cx, cy) => { const r = stage.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    return { x: (cx - r.left) * d / view.k + view.ox, y: (cy - r.top) * d / view.k + view.oy }; };
+  const panelAt = (cx, cy) => { const w = toWorld(cx, cy); return w.x < OW ? 'outer' : 'inner'; };
   const pts = new Map(); let last = null;
   const mid = () => { const a = [...pts.values()]; return a.length === 1 ? { x: a[0].x, y: a[0].y, d: 0 } :
     { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
-  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = mid(); stage.classList.add('dragging'); });
+  stage.addEventListener('pointerdown', e => {
+    if (!pts.size) { const p = panelAt(e.clientX, e.clientY); if (p !== state.active) setActive(p); }
+    stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = mid(); stage.classList.add('dragging');
+  });
   stage.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const m = mid(), d = window.devicePixelRatio || 1;
-    state.cx += (m.x - last.x) * d / view.k; state.cy += (m.y - last.y) * d / view.k;
-    if (pts.size >= 2 && last.d > 0) setZoom(state.zoom * m.d / last.d);
+    const m = mid(), d = window.devicePixelRatio || 1, s = scenes[state.active];
+    s.cx += (m.x - last.x) * d / view.k; s.cy += (m.y - last.y) * d / view.k;
+    if (pts.size >= 2 && last.d > 0) setZoom(s.zoom * m.d / last.d);
     last = m; renderStage();
   });
-  const up = e => { if (!pts.delete(e.pointerId)) return; last = pts.size ? mid() : null; if (!pts.size) { stage.classList.remove('dragging'); scheduleExport(); } };
+  const up = e => { if (!pts.delete(e.pointerId)) return; last = pts.size ? mid() : null; if (!pts.size) { stage.classList.remove('dragging'); schedule(); } };
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
-  stage.addEventListener('wheel', e => { e.preventDefault(); setZoom(state.zoom * Math.exp(-e.deltaY * .0015)); changed(); }, { passive: false });
+  stage.addEventListener('wheel', e => {
+    e.preventDefault(); const p = panelAt(e.clientX, e.clientY); if (p !== state.active) setActive(p);
+    setZoom(scenes[state.active].zoom * Math.exp(-e.deltaY * .0015)); changed();
+  }, { passive: false });
 
   new ResizeObserver(renderStage).observe(stage);
 
-  state.img = makeSample(); fitPhoto(); changed();
+  scenes.outer.img = moon(); fit('outer');
+  scenes.inner.img = sunset(); fit('inner');
+  setActive('inner'); changed();
 })();
 </script>
 </body>
