@@ -117,20 +117,13 @@
         <h2><span class="n">02</span>Closed preview</h2>
         <div class="outer-prev">
           <div class="phone"><canvas id="outerPrev" width="280" height="408"></canvas></div>
-          <p>What the outer screen shows. It's cut from the same photo, so the closed and open views connect.</p>
-        </div>
-        <div class="lbl">Outer screen covers</div>
-        <div class="seg" id="sideSeg">
-          <button data-v="left">Left half</button><button data-v="right" class="on">Right half</button>
+          <p>What the outer screen shows when closed: the left half of the open view, cut from the same photo so the two connect.</p>
         </div>
       </div>
 
       <div class="panel">
         <h2><span class="n">03</span>Export</h2>
-        <div class="lbl">Inner file orientation</div>
-        <div class="seg" id="orientSeg">
-          <button data-v="landscape" class="on">2670 × 1878</button><button data-v="portrait">1878 × 2670</button>
-        </div>
+        <div class="spec">Inner · 2670 × 1878 PNG<br>Outer · 1398 × 2034 PNG</div>
         <div class="row" style="margin-top:14px">
           <button class="btn primary block" id="saveBoth">Save both wallpapers</button>
         </div>
@@ -146,7 +139,7 @@
   <div class="notes">
     <div><h3>On your iPhone</h3><p>Open this page in Safari and tap <b>Save both wallpapers</b>. In the share sheet, choose <b>Save Images</b>, then set each one from Photos or Settings › Wallpaper.</p></div>
     <div><h3>How it lines up</h3><p>Both files are cut from one layout measured in real inches: the inner screen at 430 ppi and the outer at 460 ppi. That way the photo appears at the same physical size on both screens.</p></div>
-    <div><h3>Two things to check</h3><p>Which half the outer screen covers, and which orientation iOS wants for the inner file. Try the defaults first. If something looks off on the phone, flip the toggle and export again.</p></div>
+    <div><h3>Tuned on a real Duo</h3><p>When closed, the outer screen shows the <b>left half</b> of the open image. The inner file is exported at <b>2670 × 1878</b> so iOS applies it the right way up.</p></div>
   </div>
 </div>
 
@@ -159,8 +152,8 @@
   const OW = OUTER.w / OUTER.ppi, OH = OUTER.h / OUTER.ppi;
   const R_INNER = 0.30, R_OUTER = 0.26;                       // approx corner radii (in)
 
-  const state = { img: null, cx: 0, cy: 0, zoom: 1, base: 1, side: 'right',
-                  guides: true, bg: '#111111', portrait: false, sample: true };
+  const state = { img: null, cx: 0, cy: 0, zoom: 1, base: 1, side: 'left',
+                  guides: true, bg: '#111111', sample: true };
 
   const $ = id => document.getElementById(id);
   const stage = $('stage'), sctx = stage.getContext('2d');
@@ -271,11 +264,9 @@
   // ---- Export (pre-rendered so Safari's share sheet opens instantly on tap) ----
   let blobs = { inner: null, outer: null }, exportTimer = null, exportGen = 0;
   function renderInnerCanvas() {
-    const c = document.createElement('canvas');
-    if (state.portrait) { c.width = INNER.h; c.height = INNER.w; } else { c.width = INNER.w; c.height = INNER.h; }
+    const c = document.createElement('canvas'); c.width = INNER.w; c.height = INNER.h;
     const g = c.getContext('2d');
     g.fillStyle = state.bg; g.fillRect(0, 0, c.width, c.height);
-    if (state.portrait) { g.translate(c.width, 0); g.rotate(Math.PI / 2); }
     g.imageSmoothingQuality = 'high';
     drawPhoto(g, 0, 0, INNER.ppi);
     return c;
@@ -334,8 +325,6 @@
       $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v);
     });
   }
-  seg('sideSeg', v => { state.side = v; changed(); });
-  seg('orientSeg', v => { state.portrait = v === 'portrait'; scheduleExport(); });
 
   $('file').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
