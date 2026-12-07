@@ -118,7 +118,17 @@
         <div class="row">
           <button class="btn small" id="reset">Reset fit</button>
           <label class="check"><input type="checkbox" id="guides" checked> Guides</label>
-          <span style="flex:1"></span>
+        </div>
+        <div class="lbl">Empty edges</div>
+        <div class="seg" id="fillSeg">
+          <button data-v="blur" class="on">Blurred photo</button><button data-v="solid">Solid color</button>
+        </div>
+        <div class="row" id="blurRow">
+          <span style="font-size:13px;color:var(--ink-soft)">Softness</span>
+          <input id="blurAmt" type="range" min="0" max="1" step="0.01" value="0.5" style="flex:1">
+        </div>
+        <div class="row" id="solidRow" style="display:none">
+          <span style="font-size:13px;color:var(--ink-soft)">Fill color</span>
           <input type="color" id="bg" value="#111111" title="Fill color for empty areas">
         </div>
       </div>
@@ -155,7 +165,10 @@
 
   const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 },
                    inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 } };
-  const state = { active: 'inner', guides: true, bg: '#111111' };
+  const state = { active: 'inner', guides: true, bg: '#111111', fill: 'blur', blur: 0.5 };
+  const FILTER_OK = (() => { const t = document.createElement('canvas').getContext('2d');
+    if (!('filter' in t)) return false; t.filter = 'blur(2px)'; return t.filter === 'blur(2px)'; })();
+  const tiny = document.createElement('canvas');
 
   const $ = id => document.getElementById(id);
   const stage = $('stage'), sctx = stage.getContext('2d');
@@ -170,10 +183,34 @@
     ctx.save();
     ctx.beginPath(); ctx.rect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k); ctx.clip();
     ctx.fillStyle = state.bg; ctx.fillRect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k);
+    if (s.img && state.fill === 'blur') drawBlurFill(ctx, s, p, ox, oy, k);
     if (s.img) {
       const z = s.base * s.zoom, w = s.img.width * z, h = s.img.height * z;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(s.img, (s.cx - w / 2 - ox) * k, (s.cy - h / 2 - oy) * k, w * k, h * k);
+    }
+    ctx.restore();
+  }
+
+  // Blurred, enlarged copy of the scene's photo, covering the whole panel behind the main photo
+  function drawBlurFill(ctx, s, p, ox, oy, k) {
+    const z = Math.max(p.w / s.img.width, p.h / s.img.height) * 1.3;
+    const w = s.img.width * z, h = s.img.height * z;
+    const x = (p.x + p.w / 2 - w / 2 - ox) * k, y = (p.y + p.h / 2 - h / 2 - oy) * k;
+    const radius = (24 + state.blur * 120) * k;   // in export pixels, scaled to the target
+    ctx.save();
+    if (FILTER_OK) {
+      ctx.filter = `blur(${radius}px) brightness(0.82) saturate(1.1)`;
+      ctx.drawImage(s.img, x, y, w * k, h * k);
+    } else {
+      // Fallback: shrink to a tiny bitmap, then stretch it back up
+      const tw = Math.max(8, Math.round(64 - state.blur * 50));
+      tiny.width = tw; tiny.height = Math.max(8, Math.round(tw * s.img.height / s.img.width));
+      const t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high';
+      t.drawImage(s.img, 0, 0, tiny.width, tiny.height);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(tiny, x, y, w * k, h * k);
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y, w * k, h * k);
     }
     ctx.restore();
   }
@@ -303,6 +340,14 @@
   $('reset').onclick = () => { fit(state.active); $('zoom').value = 1; changed(); };
   $('guides').onchange = e => { state.guides = e.target.checked; renderStage(); };
   $('bg').oninput = e => { state.bg = e.target.value; changed(); };
+  $('blurAmt').oninput = e => { state.blur = +e.target.value; changed(); };
+  $('fillSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.fill = b.dataset.v;
+    $('fillSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('blurRow').style.display = state.fill === 'blur' ? '' : 'none';
+    $('solidRow').style.display = state.fill === 'solid' ? '' : 'none';
+    changed();
+  });
   $('copyOther').onclick = () => {
     const other = state.active === 'outer' ? 'inner' : 'outer';
     scenes[state.active].img = scenes[other].img; fit(state.active); $('zoom').value = 1; changed();
