@@ -120,6 +120,10 @@
           <label class="check"><input type="checkbox" id="guides" checked> Guides</label>
           <label class="check"><input type="checkbox" id="lockGuides" checked> Lock screen</label>
         </div>
+        <div class="lbl" id="widgetLbl">Widgets sit</div>
+        <div class="seg" id="widgetSeg">
+          <button data-v="bottom" class="on">At the bottom</button><button data-v="under">Under the clock</button>
+        </div>
         <div class="lbl">Empty edges</div>
         <div class="seg" id="fillSeg">
           <button data-v="blur" class="on">Blurred photo</button><button data-v="solid">Solid color</button>
@@ -166,38 +170,50 @@
 
   const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 },
                    inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 } };
-  const state = { active: 'inner', guides: true, lock: true, bg: '#111111', fill: 'blur', blur: 0.5 };
+  const state = { active: 'inner', guides: true, lock: true, widgetPos: 'bottom', bg: '#111111', fill: 'blur', blur: 0.5 };
 
   // Approximate lock screen zones, as fractions of each panel (x, y, w, h).
   // Based on iPhone Duo lock screen screenshots; adjust these numbers to fine-tune.
   const LOCK_ZONES = {
     outer: [
-      { label: 'Date + clock', x: .14, y: .07, w: .72, h: .19 },
-      { label: 'Status',       x: .70, y: .015, w: .27, h: .08 },
-      { label: 'Widgets',      x: .05, y: .71, w: .68, h: .13 },
-      { label: 'Buttons',      x: .80, y: .56, w: .16, h: .32 },
+      { label: 'Date + clock', x: .14, y: .07, w: .62, h: .19 },
+      { label: 'Island + status', x: .80, y: .02, w: .17, h: .15, vertical: true },
+      { label: 'Widgets',      x: .05, y: .78, w: .68, h: .14, under: .28 },
+      { label: 'Buttons',      x: .80, y: .78, w: .16, h: .14 },
     ],
     inner: [
       { label: 'Date + clock', x: .30, y: .05, w: .40, h: .26 },
-      { label: 'Status',       x: .80, y: .015, w: .18, h: .09 },
-      { label: 'Widgets',      x: .20, y: .72, w: .36, h: .14 },
-      { label: 'Buttons',      x: .91, y: .54, w: .07, h: .36 },
+      { label: 'Status', x: .89, y: .02, w: .09, h: .12, vertical: true, noIsland: true },
+      { label: 'Widgets',      x: .32, y: .78, w: .36, h: .14, under: .33 },
+      { label: 'Buttons',      x: .91, y: .78, w: .07, h: .14 },
     ],
   };
   function drawLockZones(ctx, X, Y, k, d, font) {
     for (const name of ['outer', 'inner']) {
       const p = PANELS[name];
       for (const z of LOCK_ZONES[name]) {
-        const x = X(p.x + z.x * p.w), y = Y(p.y + z.y * p.h), w = z.w * p.w * k, h = z.h * p.h * k;
+        const zy = (z.under !== undefined && state.widgetPos === 'under') ? z.under : z.y;
+        const x = X(p.x + z.x * p.w), y = Y(p.y + zy * p.h), w = z.w * p.w * k, h = z.h * p.h * k;
         ctx.save();
         ctx.fillStyle = 'rgba(255,255,255,.16)';
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2 * d; ctx.setLineDash([4 * d, 4 * d]);
-        ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(10 * d, h / 3)); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(10 * d, h / 3, w / 3)); ctx.fill(); ctx.stroke();
         ctx.setLineDash([]);
-        const fs = Math.max(8, Math.min(11, h / d / 3)) * d;
+        if (z.vertical && !z.noIsland) {
+          // Dynamic Island pill at the top of the status column
+          const iw = w * .55, ih = Math.min(h * .38, iw * 2.4);
+          ctx.fillStyle = 'rgba(0,0,0,.85)';
+          ctx.beginPath(); ctx.roundRect(x + w / 2 - iw / 2, y + h * .06, iw, ih, iw / 2); ctx.fill();
+        }
+        const lines = z.vertical ? z.label.toUpperCase().split(' + ') : [z.label.toUpperCase()];
+        const fs = Math.max(7, Math.min(11, (z.vertical ? w / d / 6 : h / d / 3))) * d;
         ctx.font = `700 ${fs}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(z.label.toUpperCase(), x + w / 2 + d, y + h / 2 + d);
-        ctx.fillStyle = '#fff'; ctx.fillText(z.label.toUpperCase(), x + w / 2, y + h / 2);
+        const cy = (z.vertical && !z.noIsland) ? y + h * .74 : y + h / 2;
+        lines.forEach((t, i) => {
+          const ly = cy + (i - (lines.length - 1) / 2) * fs * 1.2;
+          ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(t, x + w / 2 + d, ly + d);
+          ctx.fillStyle = '#fff'; ctx.fillText(t, x + w / 2, ly);
+        });
         ctx.restore();
       }
       // home bar
@@ -328,10 +344,6 @@
       sctx.setLineDash([6 * d, 6 * d]); sctx.lineWidth = 1.2 * d; sctx.strokeStyle = 'rgba(255,255,255,.5)';
       const fx = X(OW + IW / 2); sctx.beginPath(); sctx.moveTo(fx, Y(0)); sctx.lineTo(fx, Y(H)); sctx.stroke();
       sctx.setLineDash([]);
-      // approx Dynamic Island on outer panel
-      const dw = 0.50 * 460 * (H / 2034), dh = 0.15 * 460 * (H / 2034);
-      sctx.fillStyle = 'rgba(0,0,0,.85)';
-      sctx.beginPath(); sctx.roundRect(X(OW / 2 - dw / 2), Y(0.05 * 460 * H / 2034), dw * k, dh * k, dh / 2 * k); sctx.fill();
       sctx.restore();
     }
     if (state.lock) drawLockZones(sctx, X, Y, k, d, font);
@@ -380,7 +392,16 @@
   $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
   $('reset').onclick = () => { fit(state.active); $('zoom').value = 1; changed(); };
   $('guides').onchange = e => { state.guides = e.target.checked; renderStage(); };
-  $('lockGuides').onchange = e => { state.lock = e.target.checked; renderStage(); };
+  $('lockGuides').onchange = e => {
+    state.lock = e.target.checked;
+    $('widgetLbl').style.display = $('widgetSeg').style.display = state.lock ? '' : 'none';
+    renderStage();
+  };
+  $('widgetSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.widgetPos = b.dataset.v;
+    $('widgetSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderStage();
+  });
   $('bg').oninput = e => { state.bg = e.target.value; changed(); };
   $('blurAmt').oninput = e => { state.blur = +e.target.value; changed(); };
   $('fillSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
