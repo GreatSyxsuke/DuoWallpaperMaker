@@ -282,6 +282,7 @@
       ctx.globalCompositeOperation = 'saturation';
       ctx.fillStyle = `rgba(128,128,128,${-a.sat})`; ctx.fillRect(px, py, pw, ph);
     }
+    if (!FILTER_OK && a.sat > 0) boostSaturation(ctx, px, py, pw, ph, 1 + a.sat);
     // Warmth: orange or blue tint blended into the photo
     if (a.warm) {
       ctx.globalCompositeOperation = 'soft-light';
@@ -294,6 +295,21 @@
       ctx.fillStyle = `rgba(0,0,0,${a.dark * .6})`; ctx.fillRect(px, py, pw, ph);
     }
     ctx.restore();
+  }
+
+  // Richer colors for browsers without canvas filters (e.g. some Safari versions):
+  // push each pixel's color away from its own gray value.
+  function boostSaturation(ctx, px, py, pw, ph, f) {
+    const x0 = Math.max(0, Math.floor(px)), y0 = Math.max(0, Math.floor(py));
+    const x1 = Math.min(ctx.canvas.width, Math.ceil(px + pw)), y1 = Math.min(ctx.canvas.height, Math.ceil(py + ph));
+    const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
+    let im; try { im = ctx.getImageData(x0, y0, w, h); } catch (e) { return; }
+    const d = im.data;   // Uint8ClampedArray clamps results to 0–255
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], L = .299 * r + .587 * g + .114 * b;
+      d[i] = L + (r - L) * f; d[i + 1] = L + (g - L) * f; d[i + 2] = L + (b - L) * f;
+    }
+    ctx.putImageData(im, x0, y0);
   }
 
   // Blurred, enlarged copy of the scene's photo, covering the whole panel behind the main photo
