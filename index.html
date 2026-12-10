@@ -69,6 +69,7 @@
   .check input{accent-color:var(--accent);width:18px;height:18px}
 
   .spec{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7;margin-top:4px}
+  .seg.mini button{padding:5px 12px;font-size:12px;letter-spacing:0;text-transform:none;font-family:var(--body)}
   .adj{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
   .adj label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink-soft);margin-top:8px}
   .adj output{font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:400}
@@ -98,7 +99,9 @@
 
   <div class="grid">
     <section class="stage-card">
-      <div class="stage-head"><span id="activeLabel">Editing · inner scene</span><span id="zoomReadout">100%</span></div>
+      <div class="stage-head"><span id="activeLabel">Editing · inner scene</span>
+        <div class="seg mini" id="modeSeg"><button data-v="edit" class="on">Edit</button><button data-v="preview">Preview</button></div>
+        <span id="zoomReadout">100%</span></div>
       <div class="stage-wrap"><canvas id="stage"></canvas></div>
       <p class="hint">The left panel is what the outer screen shows when the phone is closed. The right panel is the inner screen when it's open. Tap a panel to select it, then drag to move its photo and pinch, scroll, or use the slider to zoom.</p>
     </section>
@@ -193,7 +196,7 @@
   const newAdj = () => ({ bright: 0, warm: 0, sat: 0, dark: 0 });
   const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1, adj: newAdj() },
                    inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1, adj: newAdj() } };
-  const state = { active: 'inner', guides: true, lock: true, widgetPos: 'bottom', bg: '#111111', fill: 'blur', blur: 0.5 };
+  const state = { active: 'inner', preview: false, guides: true, lock: true, widgetPos: 'bottom', bg: '#111111', fill: 'blur', blur: 0.5 };
 
   // Approximate lock screen zones, as fractions of each panel (x, y, w, h).
   // Based on iPhone Duo lock screen screenshots; adjust these numbers to fine-tune.
@@ -245,6 +248,113 @@
       ctx.beginPath(); ctx.roundRect(X(p.x + p.w / 2) - hb / 2, Y(p.y + p.h * .975), hb, 4 * d, 2 * d); ctx.fill();
     }
   }
+  // ---- Realistic lock screen preview (drawn on the editor only, never exported) ----
+  const SF = '"SF Pro Display","SF Pro Text",-apple-system,system-ui,"Helvetica Neue",sans-serif';
+  function zoneRect(name, label, X, Y, k) {
+    const p = PANELS[name], z = LOCK_ZONES[name].find(q => q.label.toLowerCase().endsWith(label.toLowerCase()));
+    const zy = (z.under !== undefined && state.widgetPos === 'under') ? z.under : z.y;
+    return { x: X(p.x + z.x * p.w), y: Y(p.y + zy * p.h), w: z.w * p.w * k, h: z.h * p.h * k };
+  }
+  function drawLockPreview(ctx, name, X, Y, k, d) {
+    const p = PANELS[name], now = new Date();
+    ctx.save();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 8 * d;
+    ctx.textAlign = 'center';
+
+    // Date + clock
+    const c = zoneRect(name, 'Date + clock', X, Y, k);
+    const date = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+    let hrs = now.getHours() % 12 || 12;
+    const time = `${hrs}:${String(now.getMinutes()).padStart(2, '0')}`;
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${c.h * .16}px ${SF}`;
+    ctx.fillText(date, c.x + c.w / 2, c.y + c.h * .12);
+    let ts = c.h * .68;
+    ctx.font = `700 ${ts}px ${SF}`;
+    const tw = ctx.measureText(time).width;
+    if (tw > c.w) { ts *= c.w / tw; ctx.font = `700 ${ts}px ${SF}`; }
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(time, c.x + c.w / 2, c.y + c.h * .95);
+
+    // Status column: Dynamic Island (outer only), carrier, then icons
+    const s = zoneRect(name, 'Status', X, Y, k);
+    const hasIsland = name === 'outer';
+    let sy = s.y + s.h * .08;
+    if (hasIsland) {
+      const iw = s.w * .55, ih = Math.min(s.h * .38, iw * 2.4);
+      ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.roundRect(s.x + s.w / 2 - iw / 2, s.y + s.h * .06, iw, ih, iw / 2); ctx.fill(); ctx.restore();
+      sy = s.y + s.h * .06 + ih + s.h * .08;
+    }
+    const fs = Math.min(s.w * .16, (hasIsland ? s.h * .12 : s.h * .24));
+    ctx.font = `600 ${fs}px ${SF}`; ctx.textBaseline = 'top';
+    ctx.fillText('VZW Wi‑Fi', s.x + s.w / 2, sy);
+    drawStatusIcons(ctx, s.x + s.w / 2, sy + fs * 1.55, fs * .95);
+
+    // Widgets: a ring gauge and a two-line text widget
+    const w = zoneRect(name, 'Widgets', X, Y, k);
+    const g = Math.min(w.h * .86, w.w * .28), gx = w.x + g / 2 + w.w * .04, gy = w.y + w.h / 2;
+    ctx.lineWidth = g * .09; ctx.lineCap = 'round';
+    ctx.save(); ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(gx, gy, g * .42, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(gx, gy, g * .42, -Math.PI * .5, Math.PI * 1.0); ctx.stroke();
+    ctx.font = `700 ${g * .32}px ${SF}`; ctx.textBaseline = 'middle'; ctx.fillText('70', gx, gy);
+    const tx = gx + g * .5 + w.w * .06, tWidth = w.x + w.w - tx;
+    ctx.textAlign = 'left';
+    const l1 = Math.min(w.h * .26, tWidth / 6.5);
+    ctx.font = `700 ${l1}px ${SF}`; ctx.fillText('Up next', tx, gy - l1 * .65);
+    ctx.font = `500 ${l1 * .9}px ${SF}`; ctx.fillText('Dinner · 6:30 PM', tx, gy + l1 * .65);
+    ctx.textAlign = 'center';
+
+    // Two quick-action buttons stacked on the right
+    const b = zoneRect(name, 'Buttons', X, Y, k);
+    const bd = Math.min(b.w * .95, b.h * .46);
+    [b.y + b.h * .25, b.y + b.h * .75].forEach((cy, i) => {
+      const cx = b.x + b.w / 2;
+      ctx.save(); ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(30,30,30,.45)'; ctx.beginPath(); ctx.arc(cx, cy, bd / 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = bd * .06;
+      if (i === 0) { // flashlight
+        const u = bd * .1;
+        ctx.beginPath(); ctx.moveTo(cx - u * 1.6, cy - u * 2.2); ctx.lineTo(cx + u * 1.6, cy - u * 2.2);
+        ctx.lineTo(cx + u * 1.0, cy - u * .6); ctx.lineTo(cx - u * 1.0, cy - u * .6); ctx.closePath(); ctx.fill();
+        ctx.fillRect(cx - u, cy - u * .6, u * 2, u * 2.8);
+      } else {       // camera
+        const cw = bd * .44, ch = bd * .32;
+        ctx.beginPath(); ctx.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, ch * .2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, ch * .28, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // Home bar
+    ctx.shadowBlur = 0;
+    const hb = .3 * p.w * k;
+    ctx.beginPath(); ctx.roundRect(X(p.x + p.w / 2) - hb / 2, Y(p.y + p.h * .975), hb, 5 * d, 2.5 * d); ctx.fill();
+    ctx.restore();
+  }
+  function drawStatusIcons(ctx, cx, cy, s) {
+    // signal bars, Wi-Fi fan, battery — laid out in one centered row
+    const barW = s * .18, gap = s * .1, barsW = barW * 4 + gap * 3, wifiW = s * 1.1, batW = s * 1.8;
+    const total = barsW + wifiW + batW + s * .5;
+    let x = cx - total / 2;
+    for (let i = 0; i < 4; i++) {
+      const bh = s * (.35 + i * .2);
+      ctx.beginPath(); ctx.roundRect(x + i * (barW + gap), cy + s - bh, barW, bh, barW * .3); ctx.fill();
+    }
+    x += barsW + s * .25;
+    ctx.save(); ctx.lineWidth = s * .14; ctx.lineCap = 'round';
+    const wx = x + wifiW / 2, wy = cy + s * .95;
+    [.95, .62, .3].forEach(r => { ctx.beginPath(); ctx.arc(wx, wy, s * r, -Math.PI * .75, -Math.PI * .25); ctx.stroke(); });
+    ctx.restore();
+    x += wifiW + s * .25;
+    ctx.save(); ctx.lineWidth = s * .09;
+    ctx.beginPath(); ctx.roundRect(x, cy + s * .2, batW * .88, s * .72, s * .2); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x + s * .12, cy + s * .32, batW * .88 - s * .24, s * .48, s * .1); ctx.fill();
+    ctx.fillRect(x + batW * .9, cy + s * .42, s * .12, s * .28);
+    ctx.restore();
+  }
+
   const FILTER_OK = (() => { const t = document.createElement('canvas').getContext('2d');
     if (!('filter' in t)) return false; t.filter = 'blur(2px)'; return t.filter === 'blur(2px)'; })();
   const tiny = document.createElement('canvas');
@@ -379,8 +489,25 @@
     const X = x => (x - view.ox) * k, Y = y => (y - view.oy) * k;
     sctx.clearRect(0, 0, W, Hh);
 
-    // faint overflow of the active photo
+    // faint overflow of the active photo (edit mode only)
     const a = scenes[state.active];
+    const font = getComputedStyle(document.body).fontFamily;
+    if (state.preview) {
+      for (const name of ['outer', 'inner']) {
+        const p = PANELS[name], rad = (name === 'outer' ? 120 : 110) * k;
+        sctx.save();
+        sctx.fillStyle = '#0b0b0b';
+        sctx.beginPath(); sctx.roundRect(X(p.x) - 6 * d, Y(p.y) - 6 * d, p.w * k + 12 * d, p.h * k + 12 * d, rad + 6 * d); sctx.fill();
+        sctx.beginPath(); sctx.roundRect(X(p.x), Y(p.y), p.w * k, p.h * k, rad); sctx.clip();
+        drawScene(sctx, name, view.ox, view.oy, k);
+        drawLockPreview(sctx, name, X, Y, k, d);
+        sctx.restore();
+        sctx.font = `700 ${11 * d}px ${font}`; sctx.textAlign = 'left'; sctx.fillStyle = 'rgba(29,26,22,.6)';
+        sctx.fillText(name === 'outer' ? 'CLOSED' : 'OPEN', X(p.x), Y(p.y) - 14 * d);
+      }
+      $('zoomReadout').textContent = Math.round(a.zoom * 100) + '%';
+      return;
+    }
     if (a.img) {
       const z = a.base * a.zoom, w = a.img.width * z, h = a.img.height * z;
       sctx.globalAlpha = .22; sctx.drawImage(a.img, X(a.cx - w / 2), Y(a.cy - h / 2), w * k, h * k); sctx.globalAlpha = 1;
@@ -388,7 +515,6 @@
     drawScene(sctx, 'outer', view.ox, view.oy, k);
     drawScene(sctx, 'inner', view.ox, view.oy, k);
 
-    const font = getComputedStyle(document.body).fontFamily;
     for (const name of ['outer', 'inner']) {
       const p = PANELS[name], on = name === state.active;
       sctx.save();
@@ -447,7 +573,7 @@
     $('sceneSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === name));
     $('chooseLabel').textContent = `Choose ${name} photo`;
     $('copyOther').textContent = `Use ${name === 'outer' ? 'inner' : 'outer'} scene's photo`;
-    $('activeLabel').textContent = `Editing · ${name} scene`;
+    $('activeLabel').textContent = state.preview ? 'Lock screen preview' : `Editing · ${name} scene`;
     $('zoom').value = scenes[name].zoom;
     $('adjTitle').textContent = `Adjust ${name}`;
     $('adjMatch').textContent = `Copy from ${name === 'outer' ? 'inner' : 'outer'}`;
@@ -470,6 +596,13 @@
     const other = state.active === 'outer' ? 'inner' : 'outer';
     scenes[state.active].adj = { ...scenes[other].adj }; syncAdj(); changed();
   };
+  $('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.preview = b.dataset.v === 'preview';
+    $('modeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('activeLabel').textContent = state.preview ? 'Lock screen preview' : `Editing · ${state.active} scene`;
+    renderStage();
+  });
+  setInterval(() => { if (state.preview) renderStage(); }, 20000);   // keep the preview clock current
   $('sceneSeg').querySelectorAll('button').forEach(b => b.onclick = () => setActive(b.dataset.v));
   function setZoom(z) { const s = scenes[state.active]; s.zoom = Math.min(6, Math.max(.3, z)); $('zoom').value = s.zoom; }
   $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
