@@ -69,6 +69,10 @@
   .check input{accent-color:var(--accent);width:18px;height:18px}
 
   .spec{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.7;margin-top:4px}
+  .adj{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+  .adj label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink-soft);margin-top:8px}
+  .adj output{font-family:var(--mono);font-size:11px;color:var(--ink);font-weight:400}
+  input.warmth{accent-color:#c7791f}
   .status{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin-top:8px;min-height:1.4em}
 
   .steps{margin-top:26px;border-top:1px solid var(--rule);padding-top:18px}
@@ -139,7 +143,25 @@
       </div>
 
       <div class="panel">
-        <h2><span class="n">02</span>Export</h2>
+        <h2><span class="n">02</span><span id="adjTitle">Adjust inner</span></h2>
+        <div class="adj">
+          <label>Brightness <output id="o-bright">0</output></label>
+          <input type="range" id="a-bright" min="-1" max="1" step="0.01" value="0">
+          <label>Warmth <output id="o-warm">0</output></label>
+          <input type="range" id="a-warm" min="-1" max="1" step="0.01" value="0" class="warmth">
+          <label>Saturation <output id="o-sat">0</output></label>
+          <input type="range" id="a-sat" min="-1" max="1" step="0.01" value="0">
+          <label>Darken <output id="o-dark">0</output></label>
+          <input type="range" id="a-dark" min="0" max="1" step="0.01" value="0">
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn small" id="adjReset" style="flex:1">Reset</button>
+          <button class="btn small" id="adjMatch" style="flex:1.4">Copy from outer</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="n">03</span>Export</h2>
         <div class="spec">One PNG · 3961 × 1878<br>Outer panel 1291 wide · inner panel 2670 wide</div>
         <div class="row" style="margin-top:12px">
           <button class="btn primary block" id="save">Save wallpaper</button>
@@ -168,8 +190,9 @@
   const PANELS = { outer: { x: 0, y: 0, w: OW, h: H }, inner: { x: OW, y: 0, w: IW, h: H } };
   const COLORS = { outer: '#2f5d8a', inner: '#d8432b' };
 
-  const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 },
-                   inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1 } };
+  const newAdj = () => ({ bright: 0, warm: 0, sat: 0, dark: 0 });
+  const scenes = { outer: { img: null, cx: 0, cy: 0, zoom: 1, base: 1, adj: newAdj() },
+                   inner: { img: null, cx: 0, cy: 0, zoom: 1, base: 1, adj: newAdj() } };
   const state = { active: 'inner', guides: true, lock: true, widgetPos: 'bottom', bg: '#111111', fill: 'blur', blur: 0.5 };
 
   // Approximate lock screen zones, as fractions of each panel (x, y, w, h).
@@ -235,28 +258,53 @@
     s.cx = p.x + p.w / 2; s.cy = p.y + p.h / 2; s.zoom = 1;
   }
   function drawScene(ctx, name, ox, oy, k) {
-    const s = scenes[name], p = PANELS[name];
+    const s = scenes[name], p = PANELS[name], a = s.adj;
+    const px = (p.x - ox) * k, py = (p.y - oy) * k, pw = p.w * k, ph = p.h * k;
     ctx.save();
-    ctx.beginPath(); ctx.rect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k); ctx.clip();
-    ctx.fillStyle = state.bg; ctx.fillRect((p.x - ox) * k, (p.y - oy) * k, p.w * k, p.h * k);
-    if (s.img && state.fill === 'blur') drawBlurFill(ctx, s, p, ox, oy, k);
+    ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+    ctx.fillStyle = state.bg; ctx.fillRect(px, py, pw, ph);
+    const tone = FILTER_OK ? `brightness(${(1 + a.bright * .5).toFixed(3)}) saturate(${(1 + a.sat).toFixed(3)})` : '';
+    if (s.img && state.fill === 'blur') drawBlurFill(ctx, s, p, ox, oy, k, tone);
     if (s.img) {
       const z = s.base * s.zoom, w = s.img.width * z, h = s.img.height * z;
       ctx.imageSmoothingQuality = 'high';
+      if (tone) ctx.filter = tone;
       ctx.drawImage(s.img, (s.cx - w / 2 - ox) * k, (s.cy - h / 2 - oy) * k, w * k, h * k);
+      ctx.filter = 'none';
+    }
+    // Fallbacks when the browser can't filter canvas drawing
+    if (!FILTER_OK && a.bright) {
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = a.bright > 0 ? `rgba(255,255,255,${a.bright * .7})` : `rgba(0,0,0,${-a.bright * .7})`;
+      ctx.fillRect(px, py, pw, ph);
+    }
+    if (!FILTER_OK && a.sat < 0) {
+      ctx.globalCompositeOperation = 'saturation';
+      ctx.fillStyle = `rgba(128,128,128,${-a.sat})`; ctx.fillRect(px, py, pw, ph);
+    }
+    // Warmth: orange or blue tint blended into the photo
+    if (a.warm) {
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = a.warm > 0 ? `rgba(255,140,40,${a.warm * .6})` : `rgba(40,120,255,${-a.warm * .6})`;
+      ctx.fillRect(px, py, pw, ph);
+    }
+    // Darken: even shade over the whole panel
+    if (a.dark) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = `rgba(0,0,0,${a.dark * .6})`; ctx.fillRect(px, py, pw, ph);
     }
     ctx.restore();
   }
 
   // Blurred, enlarged copy of the scene's photo, covering the whole panel behind the main photo
-  function drawBlurFill(ctx, s, p, ox, oy, k) {
+  function drawBlurFill(ctx, s, p, ox, oy, k, tone) {
     const z = Math.max(p.w / s.img.width, p.h / s.img.height) * 1.3;
     const w = s.img.width * z, h = s.img.height * z;
     const x = (p.x + p.w / 2 - w / 2 - ox) * k, y = (p.y + p.h / 2 - h / 2 - oy) * k;
     const radius = (24 + state.blur * 120) * k;   // in export pixels, scaled to the target
     ctx.save();
     if (FILTER_OK) {
-      ctx.filter = `blur(${radius}px) brightness(0.82) saturate(1.1)`;
+      ctx.filter = `blur(${radius}px) brightness(0.82) saturate(1.1) ${tone}`;
       ctx.drawImage(s.img, x, y, w * k, h * k);
     } else {
       // Fallback: shrink to a tiny bitmap, then stretch it back up
@@ -385,8 +433,27 @@
     $('copyOther').textContent = `Use ${name === 'outer' ? 'inner' : 'outer'} scene's photo`;
     $('activeLabel').textContent = `Editing · ${name} scene`;
     $('zoom').value = scenes[name].zoom;
+    $('adjTitle').textContent = `Adjust ${name}`;
+    $('adjMatch').textContent = `Copy from ${name === 'outer' ? 'inner' : 'outer'}`;
+    syncAdj();
     renderStage();
   }
+  const ADJ_KEYS = ['bright', 'warm', 'sat', 'dark'];
+  function syncAdj() {
+    const a = scenes[state.active].adj;
+    ADJ_KEYS.forEach(key => {
+      $('a-' + key).value = a[key];
+      $('o-' + key).textContent = (a[key] > 0 && key !== 'dark' ? '+' : '') + Math.round(a[key] * 100);
+    });
+  }
+  ADJ_KEYS.forEach(key => $('a-' + key).oninput = e => {
+    scenes[state.active].adj[key] = +e.target.value; syncAdj(); changed();
+  });
+  $('adjReset').onclick = () => { scenes[state.active].adj = newAdj(); syncAdj(); changed(); };
+  $('adjMatch').onclick = () => {
+    const other = state.active === 'outer' ? 'inner' : 'outer';
+    scenes[state.active].adj = { ...scenes[other].adj }; syncAdj(); changed();
+  };
   $('sceneSeg').querySelectorAll('button').forEach(b => b.onclick = () => setActive(b.dataset.v));
   function setZoom(z) { const s = scenes[state.active]; s.zoom = Math.min(6, Math.max(.3, z)); $('zoom').value = s.zoom; }
   $('zoom').oninput = e => { setZoom(+e.target.value); changed(); };
